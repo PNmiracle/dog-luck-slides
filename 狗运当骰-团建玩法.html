@@ -315,7 +315,7 @@
     .mobile-nav { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 2000; display: none; justify-content: space-between; padding: 0 18px; pointer-events: none; }
     .mobile-nav button { min-width: 96px; height: 54px; padding: 0 18px; border: 3px solid var(--ink); border-radius: 999px; background: rgba(255,248,235,.96); color: var(--ink); box-shadow: 5px 5px 0 var(--orange); font-family: var(--font-body); font-size: 17px; font-weight: 900; pointer-events: auto; }
     .mobile-nav button:active { transform: translate(3px,3px); box-shadow: 2px 2px 0 var(--orange); }
-    @media (pointer: coarse) and (orientation: portrait) { .mobile-nav { display: flex; } }
+    @media (pointer: coarse) and (orientation: portrait), (max-width: 700px) and (orientation: portrait) { .mobile-nav { display: flex; } }
     @media print { .mobile-nav { display: none !important; } }
     .edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
     .edit-toggle { position: fixed; top: 14px; left: 14px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity .3s ease; border: 0; border-radius: 14px; background: var(--lime); color: var(--ink); padding: 11px 14px; cursor: pointer; font-family: var(--font-body); font-weight: 900; }
