@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>狗运当骰｜团建玩法说明</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+  <style>
+    /* === THEME TOKENS === */
+    :root {
+      --stage-bg: #171614;
+      --slide-bg: #f5efe2;
+      --ink: #171614;
+      --paper: #f5efe2;
+      --cream: #fff8eb;
+      --orange: #ff6b35;
+      --lime: #d9f06f;
+      --sky: #8cd8e8;
+      --pink: #ff9bb0;
+      --red: #ef3e36;
+      --font-display: 'ZCOOL KuaiLe', cursive;
+      --font-body: 'Noto Sans SC', sans-serif;
+      --ease-bounce: cubic-bezier(.2, .9, .25, 1.25);
+    }
+
+    /* === RESET === */
+    * { box-sizing: border-box; }
+    h1, h2, h3, p { margin: 0; }
+    button { font: inherit; }
+
+    /* ===========================================
+       FIXED 16:9 STAGE: MANDATORY BASE STYLES
+       Include this ENTIRE file in every presentation.
+       Slides are authored at 1920×1080 and scaled as a whole.
+       =========================================== */
+
+    /* 1. Lock the browser viewport */
+    html,
+    body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: var(--stage-bg, #000);
+    }
+
+    /* 2. Full-window deck viewport */
+    .deck-viewport {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--stage-bg, #000);
+    }
+
+    /* 3. Fixed 16:9 design canvas.
+       JavaScript sets transform: translate(...) scale(...). */
+    .deck-stage {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        transform-origin: 0 0;
+        background: var(--slide-bg, #fff);
+    }
+
+    /* 4. Slides stack inside the fixed stage.
+       Content must be laid out at 1920×1080, not reflowed per device. */
+    .slide {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        display: block;
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        background: var(--slide-bg, #fff);
+    }
+
+    .slide.active,
+    .slide.visible {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 1;
+    }
+
+    /* 5. Keep media inside authored slide bounds */
+    img,
+    video,
+    canvas,
+    svg {
+        max-width: 100%;
+        max-height: 100%;
+    }
+
+    /* 6. Presentation chrome stays outside the slide design system */
+    .deck-controls {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        transform: translateX(-50%);
+        z-index: 1000;
+    }
+
+    /* 7. Print one fixed-size slide per page */
+    @media print {
+        html,
+        body {
+            width: 1920px;
+            height: auto;
+            overflow: visible;
+            background: #fff;
+        }
+
+        .deck-viewport {
+            position: static;
+            overflow: visible;
+            background: #fff;
+        }
+
+        .deck-stage {
+            position: static;
+            width: auto;
+            height: auto;
+            transform: none !important;
+            background: none;
+        }
+
+        .slide {
+            position: relative;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            width: 1920px;
+            height: 1080px;
+            break-after: page;
+            page-break-after: always;
+        }
+
+        .slide:last-child {
+            break-after: auto;
+            page-break-after: auto;
+        }
+
+        .deck-controls {
+            display: none !important;
+        }
+    }
+
+    /* 8. Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.2s !important;
+        }
+    }
+
+    /* === GLOBAL SLIDE SYSTEM === */
+    .slide { font-family: var(--font-body); color: var(--ink); font-kerning: normal; }
+    .paper-dot {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image: radial-gradient(var(--ink) 1.5px, transparent 1.5px);
+      background-size: 24px 24px; opacity: .055;
+    }
+    .slide-no { visibility: hidden; }
+    .kicker { display: inline-flex; padding: 12px 24px; border: 5px solid var(--ink); border-radius: 999px; font-size: 25px; font-weight: 900; letter-spacing: .15em; background: var(--lime); }
+    .slide-title { font-family: var(--font-display); font-size: 106px; line-height: 1.06; font-weight: 400; letter-spacing: -.015em; text-wrap: balance; }
+    .lede { font-size: 34px; line-height: 1.55; font-weight: 700; }
+    .small { font-size: 24px; line-height: 1.5; font-weight: 600; }
+    .scribble { font-family: var(--font-display); }
+    .marker { background: linear-gradient(transparent 62%, var(--lime) 62% 92%, transparent 92%); padding: 0 .08em; }
+    .thick-card { background: var(--cream); border: 7px solid var(--ink); border-radius: 38px; box-shadow: 13px 13px 0 var(--ink); }
+    .reveal { opacity: 0; transform: translateY(28px) rotate(-.3deg); transition: opacity .52s ease, transform .62s var(--ease-bounce); }
+    .slide.visible .reveal { opacity: 1; transform: none; }
+    .slide.visible .reveal:nth-child(2) { transition-delay: .08s; }
+    .slide.visible .reveal:nth-child(3) { transition-delay: .16s; }
+    .slide.visible .reveal:nth-child(4) { transition-delay: .24s; }
+
+    /* === CSS DOG ILLUSTRATION === */
+    .dog-face { position: absolute; width: 510px; height: 470px; background: var(--cream); border: 11px solid var(--ink); border-radius: 48% 48% 40% 40%; }
+    .dog-face .ear { position: absolute; width: 170px; height: 275px; background: var(--ink); border-radius: 70% 20% 60% 30%; top: -60px; }
+    .dog-face .ear.left { left: -70px; transform: rotate(16deg); }
+    .dog-face .ear.right { right: -70px; transform: scaleX(-1) rotate(16deg); }
+    .dog-face .eye { position: absolute; width: 32px; height: 44px; border-radius: 50%; background: var(--ink); top: 142px; }
+    .dog-face .eye.left { left: 154px; }
+    .dog-face .eye.right { right: 154px; }
+    .dog-face .nose { position: absolute; width: 78px; height: 55px; border-radius: 48%; background: var(--ink); left: 205px; top: 212px; }
+    .dog-face .mouth { position: absolute; width: 115px; height: 65px; left: 187px; top: 248px; border-bottom: 7px solid var(--ink); border-radius: 50%; }
+    .dog-face .spot { position: absolute; border-radius: 50%; background: var(--ink); }
+    .dog-face .s1 { width: 84px; height: 66px; left: 65px; top: 287px; }
+    .dog-face .s2 { width: 58px; height: 58px; right: 78px; top: 64px; }
+    .dog-face .s3 { width: 108px; height: 82px; right: 65px; bottom: 30px; }
+
+    /* === DICE, BONE, AND GAME TOKENS === */
+    .die { position: relative; width: 130px; height: 130px; border-radius: 24px; background: white; border: 6px solid var(--ink); box-shadow: 7px 7px 0 var(--ink); flex: 0 0 auto; }
+    .die.small-die { width: 92px; height: 92px; border-width: 5px; border-radius: 19px; box-shadow: 5px 5px 0 var(--ink); }
+    .pip { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); }
+    .small-die .pip { width: 15px; height: 15px; }
+    .tl { left: 22%; top: 22%; } .tr { right: 22%; top: 22%; } .ml { left: 22%; top: 43%; } .mc { left: 42%; top: 42%; } .mr { right: 22%; top: 43%; } .bl { left: 22%; bottom: 22%; } .br { right: 22%; bottom: 22%; }
+
+    /* === TITLE SLIDE === */
+    .title-slide .orange-disc { position: absolute; width: 1020px; height: 1020px; border-radius: 50%; background: var(--orange); right: -260px; top: -260px; }
+    .title-slide .dog-face { right: 230px; bottom: 96px; }
+    .title-copy { position: absolute; left: 126px; top: 112px; width: 1050px; }
+    .title-copy h1 { font-family: var(--font-display); font-size: 174px; line-height: .92; margin: 78px 0 30px; font-weight: 400; letter-spacing: -.02em; }
+    .title-sub { font-size: 48px; font-weight: 900; line-height: 1.25; }
+    .title-meta { position: absolute; left: 130px; bottom: 95px; font-size: 25px; font-weight: 800; letter-spacing: .11em; }
+
+    /* === ONE-LINE OVERVIEW === */
+    .overview-head { position: absolute; left: 112px; top: 82px; }
+    .overview-head .slide-title { margin-top: 25px; }
+    .flow { position: absolute; left: 115px; right: 115px; top: 420px; display: grid; grid-template-columns: 1fr 110px 1fr 110px 1fr; align-items: center; }
+    .flow-card { height: 340px; padding: 45px 38px; text-align: center; }
+    .flow-card .big-icon { font-size: 85px; line-height: 1; margin-bottom: 20px; }
+    .flow-card h3 { font-size: 42px; font-weight: 900; margin-bottom: 14px; }
+    .flow-card p { font-size: 27px; line-height: 1.45; font-weight: 600; }
+    .flow-arrow { text-align: center; font-size: 72px; font-weight: 900; }
+    .win-strip { position: absolute; left: 560px; bottom: 145px; transform: rotate(-1deg); padding: 16px 34px; background: var(--pink); border: 5px solid var(--ink); font-size: 31px; font-weight: 900; }
+
+    /* === SETUP SLIDE === */
+    .setup-head { position: absolute; left: 105px; top: 80px; }
+    .setup-board { position: absolute; left: 105px; right: 105px; top: 300px; bottom: 80px; }
+    .center-supply { position: absolute; left: 550px; top: 40px; width: 620px; height: 500px; padding: 45px; background: var(--sky); }
+    .center-supply h3, .player-kit h3 { font-size: 38px; font-weight: 900; margin-bottom: 28px; }
+    .trick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .trick { background: var(--cream); border: 4px solid var(--ink); border-radius: 16px; padding: 17px 10px; text-align: center; font-size: 22px; font-weight: 900; }
+    .supply-note { margin-top: 28px; display: flex; align-items: center; justify-content: center; gap: 26px; font-size: 25px; font-weight: 800; }
+    .player-kit { position: absolute; top: 100px; width: 480px; min-height: 405px; padding: 36px; }
+    .player-kit.left { left: 0; transform: rotate(-1deg); }
+    .player-kit.right { right: 0; transform: rotate(1deg); }
+    .kit-list { display: grid; gap: 20px; font-size: 29px; font-weight: 700; }
+    .kit-list span { display: flex; align-items: center; gap: 0; }
+    .kit-list em { font-style: normal; }
+    .setup-board .kit-list .num-dot { display: none; }
+    .num-dot { display: inline-grid; place-items: center; width: 43px; height: 43px; border-radius: 50%; background: var(--orange); border: 4px solid var(--ink); font-weight: 900; }
+    .first-player { position: absolute; left: 540px; bottom: 40px; width: 640px; text-align: center; font-size: 27px; font-weight: 900; padding: 13px; background: var(--lime); border: 5px solid var(--ink); }
+
+    /* === TURN CHOICE === */
+    .turn-head { position: absolute; left: 110px; top: 80px; }
+    .choice-grid { position: absolute; left: 115px; right: 115px; top: 330px; display: grid; grid-template-columns: 1fr 150px 1fr; align-items: center; }
+    .choice { height: 550px; padding: 52px 58px; position: relative; }
+    .choice.a { background: var(--sky); transform: rotate(-.8deg); }
+    .choice.b { background: var(--pink); transform: rotate(.8deg); }
+    .choice .choice-no { font-family: var(--font-display); font-size: 110px; position: absolute; right: 35px; top: 18px; opacity: .25; }
+    .choice h3 { font-size: 56px; font-weight: 900; margin: 30px 0 28px; }
+    .choice p { font-size: 28px; line-height: 1.58; font-weight: 700; max-width: 650px; }
+    .or { font-family: var(--font-display); font-size: 72px; text-align: center; }
+    .choice-tip { position: absolute; left: 655px; bottom: 65px; width: 610px; text-align: center; padding: 14px 22px; border: 5px solid var(--ink); background: var(--lime); font-size: 25px; line-height: 1.35; font-weight: 900; transform: rotate(-1deg); }
+
+    /* === ROLL PLACE BURY === */
+    .roll-head { position: absolute; left: 105px; top: 72px; }
+    .roll-demo { position: absolute; left: 105px; right: 105px; top: 280px; display: grid; grid-template-columns: 560px 115px 560px 115px 420px; align-items: center; }
+    .demo-zone { height: 570px; padding: 40px; position: relative; }
+    .demo-zone h3 { font-size: 41px; font-weight: 900; margin-bottom: 28px; }
+    .dice-row { display: flex; gap: 25px; align-items: center; margin: 42px 0; }
+    .dog-card-mini { position: relative; width: 100%; height: 300px; background: var(--cream); border: 6px solid var(--ink); border-radius: 26px; overflow: hidden; }
+    .dog-card-mini::before { content: 'DOG'; position: absolute; right: 22px; bottom: 10px; font-family: var(--font-display); font-size: 80px; color: rgba(23,22,20,.10); }
+    .spot-slot { position: absolute; width: 94px; height: 94px; border-radius: 50%; border: 5px dashed var(--ink); display: grid; place-items: center; font-size: 40px; font-weight: 900; }
+    .slot4 { left: 92px; top: 90px; background: #fff; }
+    .slot2 { right: 90px; top: 90px; background: #fff; }
+    .yard { height: 300px; border: 6px solid var(--ink); border-radius: 28px; background: #b8d98d; padding: 30px; position: relative; }
+    .yard::after { content: '后院'; position: absolute; right: 18px; bottom: 8px; font-family: var(--font-display); font-size: 72px; opacity: .2; }
+    .yard-total { position: absolute; left: 24px; bottom: 18px; font-size: 27px; font-weight: 900; }
+    .demo-arrow { text-align: center; font-size: 75px; font-weight: 900; }
+    .rule-note { position: absolute; left: 355px; bottom: 125px; width: 1210px; padding: 15px 25px; border: 5px solid var(--ink); background: var(--lime); text-align: center; font-size: 27px; font-weight: 900; }
+
+    /* === TREATS AND BUST === */
+    .risk-head { position: absolute; left: 110px; top: 75px; }
+    .risk-grid { position: absolute; left: 115px; right: 115px; top: 320px; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; }
+    .risk-card { height: 585px; padding: 50px; position: relative; }
+    .risk-card.safe { background: var(--lime); }
+    .risk-card.bust { background: var(--orange); }
+    .risk-card h3 { font-size: 55px; font-weight: 900; margin: 25px 0 25px; }
+    .risk-card p { font-size: 31px; line-height: 1.55; font-weight: 700; }
+    .bust-number { font-family: var(--font-display); font-size: 200px; line-height: .85; position: absolute; right: 50px; top: 60px; }
+    .clear-all { position: absolute; bottom: 48px; left: 50px; right: 50px; border-top: 6px solid var(--ink); padding-top: 25px; font-size: 29px; font-weight: 900; }
+
+    /* === SCORING AND RESET === */
+    .score-head { position: absolute; left: 105px; top: 72px; }
+    .score-columns { position: absolute; left: 105px; right: 105px; top: 300px; display: grid; grid-template-columns: 1fr 1fr; gap: 65px; }
+    .score-panel { height: 610px; padding: 45px; }
+    .score-panel h3 { font-size: 48px; font-weight: 900; margin-bottom: 28px; }
+    .score-list { display: grid; gap: 22px; }
+    .score-item { display: grid; grid-template-columns: 60px 1fr; gap: 18px; align-items: start; font-size: 29px; line-height: 1.45; font-weight: 700; }
+    .score-item .num-dot { width: 52px; height: 52px; }
+    .auto-score { margin-top: 35px; background: var(--pink); border: 5px solid var(--ink); padding: 18px 22px; font-size: 26px; font-weight: 900; transform: rotate(-1deg); }
+    .reset-visual { display: flex; gap: 14px; margin: 38px 0 28px; }
+    .tiny-trick { width: 105px; height: 135px; border: 5px solid var(--ink); border-radius: 16px; background: var(--sky); display: grid; place-items: center; font-size: 20px; font-weight: 900; text-align: center; }
+    .tiny-trick.down { background: var(--ink); color: var(--cream); transform: rotate(2deg); }
+
+    /* === FINAL CHECKLIST === */
+    .final-slide { background: var(--orange); }
+    .final-slide .paper-dot { opacity: .075; }
+    .final-dog { right: 150px; bottom: 70px; transform: scale(.95) rotate(3deg); }
+    .final-copy { position: absolute; left: 115px; top: 92px; width: 1100px; }
+    .final-copy h2 { font-family: var(--font-display); font-size: 102px; line-height: 1.04; margin: 42px 0 38px; font-weight: 400; letter-spacing: -.01em; white-space: nowrap; }
+    .checklist { display: grid; gap: 18px; width: 970px; }
+    .check { display: flex; gap: 20px; align-items: center; font-size: 31px; font-weight: 800; background: var(--cream); border: 5px solid var(--ink); border-radius: 22px; padding: 16px 22px; }
+    .check b { display: grid; place-items: center; width: 43px; height: 43px; background: var(--lime); border: 4px solid var(--ink); border-radius: 50%; }
+    .go { position: absolute; left: 115px; bottom: 116px; font-size: 36px; font-weight: 900; }
+    .source-note { position: absolute; right: 76px; bottom: 32px; font-size: 17px; font-weight: 600; opacity: .65; }
+
+    /* === EXTERNAL CONTROLS === */
+    .deck-controls { position: absolute; left: auto; right: 28px; top: 50%; bottom: auto; transform: translateY(-50%); z-index: 1000; display: flex; flex-direction: column; align-items: center; gap: 14px; background: rgba(255,248,235,.88); border: 4px solid var(--ink); border-radius: 999px; padding: 16px 11px; box-shadow: 6px 6px 0 rgba(23,22,20,.16); }
+    .deck-controls button { width: 22px; height: 22px; padding: 0; border: 4px solid var(--ink); border-radius: 50%; background: var(--cream); cursor: pointer; transition: transform .2s var(--ease-bounce), background .2s ease; }
+    .deck-controls button:hover { background: var(--lime); transform: scale(1.18); }
+    .deck-controls button.active { background: var(--orange); transform: scale(1.3); }
+    .edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+    .edit-toggle { position: fixed; top: 14px; left: 14px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity .3s ease; border: 0; border-radius: 14px; background: var(--lime); color: var(--ink); padding: 11px 14px; cursor: pointer; font-family: var(--font-body); font-weight: 900; }
+    .edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+    .save-file { position: fixed; top: 14px; left: 120px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity .3s ease; border: 0; border-radius: 14px; background: var(--sky); color: var(--ink); padding: 11px 14px; cursor: pointer; font-family: var(--font-body); font-weight: 900; }
+    body.editing .save-file { opacity: 1; pointer-events: auto; }
+    body.editing [contenteditable="true"] { outline: 3px dashed var(--red); outline-offset: 4px; cursor: text; }
+  </style>
+</head>
+<body>
+  <!-- === FIXED PRESENTATION VIEWPORT === -->
+  <div class="deck-viewport">
+    <main class="deck-stage" id="deckStage">
+
+      <!-- === SLIDE 1: TITLE === -->
+      <section class="slide title-slide active">
+        <div class="paper-dot"></div><div class="orange-disc"></div><div class="slide-no">01 / 08</div>
+        <div class="dog-face" aria-hidden="true"><i class="ear left"></i><i class="ear right"></i><i class="eye left"></i><i class="eye right"></i><i class="nose"></i><i class="mouth"></i><i class="spot s1"></i><i class="spot s2"></i><i class="spot s3"></i></div>
+        <div class="title-copy"><div class="kicker reveal" data-editable>团建开局指南</div><h1 class="reveal" data-editable>狗运当骰</h1><p class="title-sub reveal" data-editable>把骰子变成斑点，<br>先完成 6 只狗狗！</p></div>
+        <div class="title-meta" data-editable>1–4 人　·　约 25 分钟　·　欢乐碰运气</div>
+      </section>
+
+      <!-- === SLIDE 2: GAME IN ONE LINE === -->
+      <section class="slide">
+        <div class="paper-dot"></div><div class="slide-no">02 / 08</div>
+        <header class="overview-head"><div class="kicker reveal" data-editable>30 秒看懂</div><h2 class="slide-title reveal" data-editable>这局到底在干嘛？</h2></header>
+        <div class="flow">
+          <article class="flow-card thick-card reveal"><div class="big-icon">⚄</div><h3 data-editable>掷骰子</h3><p data-editable>通过技能板块<br>决定怎么掷</p></article>
+          <div class="flow-arrow reveal">→</div>
+          <article class="flow-card thick-card reveal" style="background:var(--sky)"><div class="big-icon">●</div><h3 data-editable>填斑点</h3><p data-editable>点数相同的骰子<br>放到狗牌上</p></article>
+          <div class="flow-arrow reveal">→</div>
+          <article class="flow-card thick-card reveal" style="background:var(--pink)"><div class="big-icon">🐾</div><h3 data-editable>完成狗狗</h3><p data-editable>填满后计分<br>翻面收下</p></article>
+        </div>
+        <div class="win-strip reveal" data-editable>谁先计分 6 只狗狗，谁就赢！</div>
+      </section>
+
+      <!-- === SLIDE 3: SETUP === -->
+      <section class="slide">
+        <div class="paper-dot"></div><div class="slide-no">03 / 08</div>
+        <header class="setup-head"><div class="kicker reveal" data-editable>开局摆放</div><h2 class="slide-title reveal" data-editable>每人一小院，中间一堆招</h2></header>
+        <div class="setup-board">
+          <article class="player-kit left thick-card reveal"><h3 data-editable>每位玩家拿：</h3><div class="kit-list"><span><b class="num-dot">1</b><em data-editable>块后院板</em></span><span><b class="num-dot">2</b><em data-editable>张狗狗牌（灰面朝上）</em></span><span><b class="num-dot">1</b><em data-editable>根骨头 + 1 颗骰子</em></span></div></article>
+          <article class="center-supply thick-card reveal"><h3 data-editable>桌面中央：</h3><div class="trick-grid"><div class="trick">嚎叫<br>HOWL</div><div class="trick">散步<br>WALK</div><div class="trick">奔跑<br>RUN</div><div class="trick">翻滚<br>ROLL OVER</div><div class="trick">捡回<br>FETCH</div><div class="trick">乞求<br>BEG</div></div><div class="supply-note" data-editable><span>骰子公共区</span><span>骨头公共区</span><span>狗牌堆</span></div></article>
+          <article class="player-kit right thick-card reveal"><h3 data-editable>先把骰子埋进后院：</h3><div class="kit-list"><span><b class="num-dot">⚄</b><em data-editable>每人掷自己的 1 颗骰子</em></span><span><b class="num-dot">↓</b><em data-editable>把结果放进后院</em></span><span><b class="num-dot">★</b><em data-editable>点数最高的人先手</em></span></div></article>
+          <div class="first-player" data-editable>平手？平手玩家重掷，直到决出先手。</div>
+        </div>
+      </section>
+
+      <!-- === SLIDE 4: TURN CHOICE === -->
+      <section class="slide">
+        <div class="paper-dot"></div><div class="slide-no">04 / 08</div>
+        <header class="turn-head"><div class="kicker reveal" data-editable>你的回合</div><h2 class="slide-title reveal" data-editable>每次只做一件事</h2></header>
+        <div class="choice-grid">
+          <article class="choice a thick-card reveal"><span class="choice-no">A</span><div class="kicker" style="background:var(--cream)" data-editable>大多数回合</div><h3 data-editable>执行一个技能</h3><p data-editable>选 1 块正面朝上的技能板，<br>拿走上面的骨头并翻到背面，<br>再按顺序执行所有步骤。</p></article>
+          <div class="or reveal">或</div>
+          <article class="choice b thick-card reveal"><span class="choice-no">B</span><div class="kicker" style="background:var(--cream)" data-editable>见好就收</div><h3 data-editable>给狗狗计分</h3><p data-editable>把已经填满的狗狗翻面计分，<br>弃掉上面的骰子，<br>再补抽新的狗牌。</p></article>
+        </div>
+        <div class="choice-tip reveal" data-editable>技能写“可以”＝可不做；写“重复”＝你可继续，直到停手或爆掉。</div>
+      </section>
+
+      <!-- === SLIDE 5: ROLL, PLACE, BURY === -->
+      <section class="slide">
+        <div class="paper-dot"></div><div class="slide-no">05 / 08</div>
+        <header class="roll-head"><div class="kicker reveal" data-editable>掷骰之后</div><h2 class="slide-title reveal" data-editable>能放狗身上，就别埋院子里</h2></header>
+        <div class="roll-demo">
+          <article class="demo-zone thick-card reveal" style="background:var(--sky)"><h3 data-editable>① 掷出骰子</h3><div class="dice-row"><div class="die"><i class="pip tl"></i><i class="pip tr"></i><i class="pip bl"></i><i class="pip br"></i></div><div class="die"><i class="pip tl"></i><i class="pip tr"></i><i class="pip mc"></i><i class="pip bl"></i><i class="pip br"></i></div></div><p class="small" data-editable>例：掷出 4、5。</p></article>
+          <div class="demo-arrow reveal">→</div>
+          <article class="demo-zone thick-card reveal"><h3 data-editable>② 对号入座</h3><div class="dog-card-mini"><div class="spot-slot slot4">4</div><div class="spot-slot slot2">2</div></div><p class="small" data-editable>4 能放到标有 4 的空位。</p></article>
+          <div class="demo-arrow reveal">→</div>
+          <article class="demo-zone thick-card reveal" style="background:#b8d98d"><h3 data-editable>③ 其余埋掉</h3><div class="yard"><div class="dice-row" style="margin:15px 0"><div class="die small-die"><i class="pip tl"></i><i class="pip tr"></i><i class="pip mc"></i><i class="pip bl"></i><i class="pip br"></i></div></div><div class="yard-total" data-editable>后院累计：5 点</div></div></article>
+        </div>
+        <div class="rule-note reveal" data-editable>每一轮骰完，都要先把这批骰子全部“放置或埋掉”，才能继续下一次掷骰。</div>
+      </section>
+
+      <!-- === SLIDE 6: TREATS AND BUSTING === -->
+      <section class="slide">
+        <div class="paper-dot"></div><div class="slide-no">06 / 08</div>
+        <header class="risk-head"><div class="kicker reveal" data-editable>全场最重要</div><h2 class="slide-title reveal" data-editable>骨头救手气，后院管贪心</h2></header>
+        <div class="risk-grid">
+          <article class="risk-card safe thick-card reveal"><div class="kicker" style="background:var(--cream)" data-editable>骨头＝重掷</div><h3 data-editable>不满意？整批重来</h3><p data-editable>刚掷完、还没放置或埋掉时，花 1 根骨头，必须把这一次掷出的<strong>所有骰子</strong>一起重掷。</p></article>
+          <article class="risk-card bust thick-card reveal"><div class="kicker" style="background:var(--cream)" data-editable>爆掉＝清空</div><div class="bust-number">＞7</div><h3 data-editable>后院一超 7，就爆</h3><p data-editable>任何时刻，只要后院骰子点数总和超过 7，你立刻结束回合。</p><div class="clear-all" data-editable>弃掉后院里的骰子，也弃掉所有尚未计分狗狗上的骰子。</div></article>
+        </div>
+      </section>
+
+      <!-- === SLIDE 7: SCORING AND TILE RESET === -->
+      <section class="slide">
+        <div class="paper-dot"></div><div class="slide-no">07 / 08</div>
+        <header class="score-head"><div class="kicker reveal" data-editable>两个容易忘的细节</div><h2 class="slide-title reveal" data-editable>怎么计分？技能怎么刷新？</h2></header>
+        <div class="score-columns">
+          <article class="score-panel thick-card reveal"><h3 data-editable>🐾 给狗狗计分</h3><div class="score-list"><div class="score-item"><b class="num-dot">1</b><span data-editable>只处理已经填满的狗狗：弃掉骰子，把狗牌翻到背面。</span></div><div class="score-item"><b class="num-dot">2</b><span data-editable>每计分 1 张，就补抽 1 张新狗牌。</span></div><div class="score-item"><b class="num-dot">6</b><span data-editable>已计分 + 未计分的狗牌总数，最多 6 张。</span></div></div><div class="auto-score" data-editable>如果你面前所有狗狗都同时填满：立刻全部计分，不占回合！</div></article>
+          <article class="score-panel thick-card reveal" style="background:var(--sky)"><h3 data-editable>↻ 刷新技能板</h3><div class="reset-visual"><div class="tiny-trick down">已用</div><div class="tiny-trick down">已用</div><div class="tiny-trick down">已用</div><div class="tiny-trick down">已用</div><div class="tiny-trick down">已用</div><div class="tiny-trick">最后<br>1 块</div></div><div class="score-list"><div class="score-item"><b class="num-dot">1</b><span data-editable>轮到玩家开始回合时，如果只剩 1 块正面技能板……</span></div><div class="score-item"><b class="num-dot">2</b><span data-editable>先在最后那块上放 1 根骨头，再把 6 块全部翻回正面。</span></div><div class="score-item"><b class="num-dot">3</b><span data-editable>之后选中带骨头的技能，就把骨头拿走。</span></div></div></article>
+        </div>
+      </section>
+
+      <!-- === SLIDE 8: READY TO PLAY === -->
+      <section class="slide final-slide">
+        <div class="paper-dot"></div><div class="slide-no">08 / 08</div>
+        <div class="dog-face final-dog" aria-hidden="true"><i class="ear left"></i><i class="ear right"></i><i class="eye left"></i><i class="eye right"></i><i class="nose"></i><i class="mouth"></i><i class="spot s1"></i><i class="spot s2"></i><i class="spot s3"></i></div>
+        <div class="final-copy"><div class="kicker reveal" style="background:var(--cream)" data-editable>开骰前复读一遍</div><h2 class="reveal" data-editable>准备好拼狗运了吗？</h2><div class="checklist"><div class="check reveal"><b>✓</b><span data-editable>回合二选一：执行技能 / 给狗狗计分</span></div><div class="check reveal"><b>✓</b><span data-editable>骰子对号入座；放不了或不想放，就埋后院</span></div><div class="check reveal"><b>✓</b><span data-editable>后院总点数超过 7，爆掉并清空未计分骰子</span></div><div class="check reveal"><b>✓</b><span data-editable>先计分 6 只狗狗的人获胜</span></div></div></div>
+        <div class="go" data-editable>现在——选技能，开骰！</div>
+        <div class="source-note">规则依据：Board Game Record 快速规则、Spots Rulebook / RulesPal</div>
+      </section>
+
+      <!-- === INTEGRATED DOT NAVIGATION === -->
+      <nav class="deck-controls" id="dotNav" aria-label="幻灯片页码"></nav>
+    </main>
+  </div>
+
+  <!-- === PRESENTATION CHROME === -->
+  <div class="edit-hotzone" title="编辑模式"></div>
+  <button class="edit-toggle" id="editToggle" title="编辑模式（E）">✎ 编辑</button>
+  <button class="save-file" id="saveFile">保存 HTML</button>
+
+  <script>
+    /* === SLIDE PRESENTATION CONTROLLER === */
+    class SlidePresentation {
+      constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.stage = document.getElementById('deckStage');
+        this.currentSlide = 0;
+        this.lastWheel = 0;
+        this.touchStartX = null;
+        this.dots = [];
+        this.setupStageScale();
+        this.setupDotNav();
+        this.setupNavigation();
+        this.restoreEdits();
+        this.showSlide(0);
+      }
+      setupStageScale() {
+        const scale = () => {
+          const factor = Math.min(innerWidth / 1920, innerHeight / 1080);
+          const x = (innerWidth - 1920 * factor) / 2;
+          const y = (innerHeight - 1080 * factor) / 2;
+          this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+        };
+        scale(); addEventListener('resize', scale);
+      }
+      setupDotNav() {
+        const nav = document.getElementById('dotNav');
+        this.slides.forEach((_, i) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.setAttribute('aria-label', `前往第 ${i + 1} 页`);
+          dot.addEventListener('click', () => this.showSlide(i));
+          nav.appendChild(dot);
+          this.dots.push(dot);
+        });
+      }
+      setupNavigation() {
+        addEventListener('keydown', e => {
+          if (e.target.getAttribute?.('contenteditable') === 'true') return;
+          if (['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)) { e.preventDefault(); this.next(); }
+          if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) { e.preventDefault(); this.prev(); }
+          if (e.key === 'Home') this.showSlide(0);
+          if (e.key === 'End') this.showSlide(this.slides.length - 1);
+          if (e.key === 'f' || e.key === 'F') this.toggleFullscreen();
+        });
+        addEventListener('wheel', e => {
+          const now = Date.now(); if (now - this.lastWheel < 550 || Math.abs(e.deltaY) < 30) return;
+          this.lastWheel = now; e.deltaY > 0 ? this.next() : this.prev();
+        }, { passive: true });
+        addEventListener('touchstart', e => { this.touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+        addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - this.touchStartX; if (Math.abs(dx) > 55) dx < 0 ? this.next() : this.prev(); }, { passive: true });
+      }
+      showSlide(index) {
+        this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
+        this.slides.forEach((slide, i) => { slide.classList.toggle('active', i === this.currentSlide); slide.classList.toggle('visible', i === this.currentSlide); });
+        this.dots.forEach((dot, i) => { dot.classList.toggle('active', i === this.currentSlide); dot.setAttribute('aria-current', i === this.currentSlide ? 'page' : 'false'); });
+      }
+      next() { this.showSlide(this.currentSlide + 1); }
+      prev() { this.showSlide(this.currentSlide - 1); }
+      toggleFullscreen() {
+        if (document.fullscreenElement) document.exitFullscreen?.();
+        else document.documentElement.requestFullscreen?.();
+      }
+      restoreEdits() {
+        document.querySelectorAll('[data-editable]').forEach((el, i) => { const saved = localStorage.getItem(`spots-edit-${i}`); if (saved !== null) el.innerHTML = saved; });
+      }
+    }
+
+    /* === INLINE EDITOR === */
+    class InlineEditor {
+      constructor() {
+        this.isActive = false;
+        this.elements = [...document.querySelectorAll('[data-editable]')];
+        this.elements.forEach((el, i) => el.addEventListener('input', () => localStorage.setItem(`spots-edit-${i}`, el.innerHTML)));
+      }
+      toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        this.elements.forEach(el => el.setAttribute('contenteditable', String(this.isActive)));
+      }
+      saveFile() {
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach(el => el.setAttribute('contenteditable','false'));
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '狗运当骰-团建玩法-修改版.html'; a.click(); URL.revokeObjectURL(a.href);
+      }
+    }
+
+    /* === INITIALIZATION AND EDIT HOTZONE === */
+    const presentation = new SlidePresentation();
+    const editor = new InlineEditor();
+    const hotzone = document.querySelector('.edit-hotzone');
+    const editToggle = document.getElementById('editToggle');
+    let hideTimeout = null;
+    hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+    hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+    editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+    editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+    editToggle.addEventListener('click', () => editor.toggleEditMode());
+    hotzone.addEventListener('click', () => editor.toggleEditMode());
+    document.getElementById('saveFile').addEventListener('click', () => editor.saveFile());
+    document.addEventListener('keydown', e => { if ((e.key === 'e' || e.key === 'E') && e.target.getAttribute?.('contenteditable') !== 'true') editor.toggleEditMode(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && editor.isActive) { e.preventDefault(); editor.saveFile(); } });
+  </script>
+</body>
+</html>
